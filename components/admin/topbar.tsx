@@ -25,7 +25,6 @@ import { Button } from "@/components/ui/button";
 import { AdminNavLinks } from "@/components/admin/nav-links";
 import { GlobalSearch } from "@/components/admin/global-search";
 import { VisitWebsiteLink } from "@/components/admin/visit-website-link";
-import { NotificationBell } from "@/components/admin/notification-bell";
 import { adminNavItemsWithGroup } from "@/lib/config/admin-nav";
 import { siteConfig } from "@/lib/config/site";
 import { useAdminTheme } from "@/components/admin/theme-provider";
@@ -111,7 +110,6 @@ export function AdminTopbar({ user }: { user: SessionUser }) {
 
       <div className="flex items-center gap-2">
         <GlobalSearch />
-        <NotificationBell />
         <Button
           variant="ghost"
           size="icon"
