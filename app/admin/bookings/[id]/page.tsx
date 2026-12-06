@@ -96,6 +96,7 @@ export default async function BookingDetailPage({
           depositRefunded: booking.depositRefunded,
           depositRefundedAt: booking.depositRefundedAt ? booking.depositRefundedAt.toISOString() : null,
           depositRefundAmount: booking.depositRefundAmount,
+          cancelRefundAmount: booking.cancelRefundAmount ?? 0,
           finalSettlementAmount: booking.finalSettlementAmount,
           reviewToken: booking.reviewToken,
           reviewRequestedAt: booking.reviewRequestedAt

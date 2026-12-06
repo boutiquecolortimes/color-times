@@ -102,6 +102,7 @@ interface BookingDetail {
   depositRefunded?: boolean;
   depositRefundedAt?: string | null;
   depositRefundAmount?: number;
+  cancelRefundAmount?: number;
   finalSettlementAmount?: number;
   // Public /review/[token] link state — reviewToken is only ever generated
   // by the "Request Review" action below, so an older or never-requested
@@ -169,11 +170,14 @@ export function BookingDetailClient({
   });
 
   const updateStatusMutation = useMutation({
-    mutationFn: async (nextStatus: BookingStatus) => {
+    mutationFn: async (
+      next: BookingStatus | { status: BookingStatus; cancelRefundAmount?: number }
+    ) => {
+      const body = typeof next === "string" ? { status: next } : next;
       const res = await fetch(`/api/admin/bookings/${booking._id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: nextStatus }),
+        body: JSON.stringify(body),
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error);
@@ -577,6 +581,12 @@ export function BookingDetailClient({
                   <span className="text-muted-foreground">Due Paid</span>
                   <span>{formatCurrency(duePaid)}</span>
                 </p>
+                {booking.status === "cancelled" && (booking.cancelRefundAmount ?? 0) > 0 && (
+                  <p className="flex justify-between text-amber-700">
+                    <span>Refunded on cancel</span>
+                    <span>&minus;{formatCurrency(booking.cancelRefundAmount ?? 0)}</span>
+                  </p>
+                )}
                 <p className="flex justify-between font-medium">
                   <span>Total Rent</span>
                   <span>{formatCurrency(rentTotal)}</span>
@@ -788,8 +798,11 @@ export function BookingDetailClient({
         customerName={booking.customer?.name}
         advancePaid={booking.advancePaid ?? 0}
         isLoading={updateStatusMutation.isPending}
-        onConfirm={() =>
-          updateStatusMutation.mutate("cancelled", { onSuccess: () => setCancelDialogOpen(false) })
+        onConfirm={(refundAmount) =>
+          updateStatusMutation.mutate(
+            { status: "cancelled", cancelRefundAmount: refundAmount },
+            { onSuccess: () => setCancelDialogOpen(false) }
+          )
         }
       />
 

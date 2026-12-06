@@ -370,14 +370,16 @@ export function BookingsClient({
     mutationFn: async ({
       id,
       status: newStatus,
+      cancelRefundAmount,
     }: {
       id: string;
       status: BookingStatus;
+      cancelRefundAmount?: number;
     }) => {
       const res = await fetch(`/api/admin/bookings/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: newStatus }),
+        body: JSON.stringify({ status: newStatus, cancelRefundAmount }),
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error);
@@ -1295,9 +1297,9 @@ export function BookingsClient({
           customerName={cancelDialogBooking.customer?.name}
           advancePaid={cancelDialogBooking.advancePaid}
           isLoading={updateStatusMutation.isPending}
-          onConfirm={() =>
+          onConfirm={(refundAmount) =>
             updateStatusMutation.mutate(
-              { id: cancelDialogBooking._id, status: "cancelled" },
+              { id: cancelDialogBooking._id, status: "cancelled", cancelRefundAmount: refundAmount },
               { onSuccess: () => setCancelDialogBooking(null) }
             )
           }

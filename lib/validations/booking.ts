@@ -38,6 +38,9 @@ export const bookingStatusSchema = z.object({
   // the full outstanding due (not just a security top-up), so an invoice is
   // generated right after this status change goes through.
   pickupPaymentAmount: z.number().min(0).optional(),
+  // Part of the advance refunded when cancelling. Defaults to 0 (the
+  // boutique's no-refund policy); capped at the advance paid by the API.
+  cancelRefundAmount: z.number().min(0).optional(),
 });
 
 export type BookingStatusInput = z.infer<typeof bookingStatusSchema>;

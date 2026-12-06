@@ -36,7 +36,7 @@ export async function getBookingsSummary(filter: Record<string, unknown>): Promi
         _id: null,
         // "Total Earnings" = money the boutique actually earns, never the
         // security deposit (that's refundable — it lives in "Security Held").
-        //   cancelled — the advance kept (no-refund policy)
+        //   cancelled — the advance kept, minus anything refunded on cancel
         //   returned  — rent + damage charges (unpaid rent/damage is taken
         //               from the deposit, so that part is earned too)
         //   otherwise — the rent on the booking
@@ -44,7 +44,15 @@ export async function getBookingsSummary(filter: Record<string, unknown>): Promi
           $sum: {
             $switch: {
               branches: [
-                { case: { $eq: ["$status", "cancelled"] }, then: { $max: [0, { $ifNull: ["$advancePaid", 0] }] } },
+                {
+                  case: { $eq: ["$status", "cancelled"] },
+                  then: {
+                    $max: [
+                      0,
+                      { $subtract: [{ $ifNull: ["$advancePaid", 0] }, { $ifNull: ["$cancelRefundAmount", 0] }] },
+                    ],
+                  },
+                },
                 {
                   case: { $eq: ["$status", "returned"] },
                   then: {

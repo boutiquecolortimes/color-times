@@ -135,6 +135,13 @@ export async function PATCH(request: NextRequest, { params }: RouteParams): Prom
     if (input.status !== before.status) {
       update.statusUpdatedAt = new Date();
     }
+    if (input.status === "cancelled" && before.status !== "cancelled") {
+      // Never refund more than was actually paid on the booking.
+      update.cancelRefundAmount = Math.min(
+        Math.max(0, input.cancelRefundAmount ?? 0),
+        Math.max(0, before.advancePaid ?? 0)
+      );
+    }
     if (input.status === "confirmed") {
       // Same correction pattern as Pickup/Return below — the rent, security
       // deposit, and advance entered when the booking was first noted down
@@ -307,6 +314,9 @@ export async function PATCH(request: NextRequest, { params }: RouteParams): Prom
     }
     if (input.status === "returned" && typeof update.rentRefundAmount === "number" && update.rentRefundAmount > 0) {
       statusChanges.push({ field: "rentRefundAmount", from: 0, to: update.rentRefundAmount });
+    }
+    if (input.status === "cancelled" && typeof update.cancelRefundAmount === "number" && update.cancelRefundAmount > 0) {
+      statusChanges.push({ field: "cancelRefundAmount", from: 0, to: update.cancelRefundAmount });
     }
     if (statusChanges.length > 0) {
       await recordAuditLog({
