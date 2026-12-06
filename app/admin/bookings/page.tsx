@@ -8,10 +8,11 @@ import { ensureBookingStatusUpdatedAt } from "@/lib/admin/booking-activity-backf
 import "@/models/User";
 import "@/models/Product";
 import { BookingsClient } from "@/components/admin/bookings-client";
+import { DEFAULT_PAGE_SIZE } from "@/lib/admin/page-size";
 
 export const metadata: Metadata = { title: "Bookings" };
 
-const PAGE_SIZE = 5;
+const PAGE_SIZE = DEFAULT_PAGE_SIZE;
 
 export default async function AdminBookingsPage() {
   const currentUser = await getCurrentUser();

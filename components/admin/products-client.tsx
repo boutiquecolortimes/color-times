@@ -48,6 +48,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { ColumnVisibilityMenu } from "@/components/admin/column-visibility-menu";
 import { AdminPagination } from "@/components/admin/admin-pagination";
+import { DEFAULT_PAGE_SIZE, usePageSize } from "@/hooks/use-page-size";
 import { MobileListBar } from "@/components/admin/mobile-list-bar";
 import { ProductsBulkToolbar } from "@/components/admin/products-bulk-toolbar";
 import { ConfirmDialog } from "@/components/admin/confirm-dialog";
@@ -123,6 +124,7 @@ const PRODUCT_STATE_LABELS: Record<string, string> = {
 };
 
 async function fetchProducts(params: {
+  pageSize?: number;
   page: number;
   search: string;
   category: string;
@@ -139,6 +141,7 @@ async function fetchProducts(params: {
     sortBy: params.sortBy,
     sortDir: params.sortDir,
   });
+  searchParams.set("pageSize", String(params.pageSize ?? DEFAULT_PAGE_SIZE));
   if (params.search) searchParams.set("search", params.search);
   if (params.category && params.category !== "all") searchParams.set("category", params.category);
   if (params.productState && params.productState !== "all") {
@@ -195,6 +198,7 @@ export function ProductsClient({
   const searchParams = useSearchParams();
   const [view, setView] = useState<"table" | "card">("table");
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = usePageSize(setPage);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
   const [status, setStatus] = useState("active");
@@ -245,12 +249,13 @@ export function ProductsClient({
   } | null>(null);
 
   const isDefaultQuery =
+    pageSize === DEFAULT_PAGE_SIZE &&
     page === 1 && search === "" && category === "all" && status === "active" &&
     productState === "all" && sortBy === "createdAt" && sortDir === "desc" && attention === "";
 
   const { data, isFetching } = useQuery({
-    queryKey: ["admin", "products", { page, search, category, status, productState, sortBy, sortDir, attention }],
-    queryFn: () => fetchProducts({ page, search, category, status, productState, sortBy, sortDir, attention }),
+    queryKey: ["admin", "products", { page, pageSize, search, category, status, productState, sortBy, sortDir, attention }],
+    queryFn: () => fetchProducts({ page, pageSize, search, category, status, productState, sortBy, sortDir, attention }),
     initialData: isDefaultQuery
       ? { products: initialProducts, pagination: initialPagination }
       : undefined,
@@ -1364,6 +1369,8 @@ const exportHeaders = ["Sr No", "Name", "Code", "Category", "Rent", "Status"];
       )}
 
       <AdminPagination
+        pageSize={pageSize}
+        onPageSizeChange={setPageSize}
         page={pagination.page}
         totalPages={pagination.totalPages}
         total={pagination.total}

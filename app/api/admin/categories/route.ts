@@ -6,6 +6,7 @@ import { requireApiRole } from "@/lib/api/require-role";
 import { ADMIN_ROLES } from "@/lib/auth/roles";
 import { apiSuccess, apiError, apiErrorFromUnknown } from "@/lib/api/response";
 import { escapeRegex } from "@/lib/utils";
+import { parsePageSize } from "@/lib/admin/page-size";
 
 export async function GET(request: NextRequest): Promise<Response> {
   const auth = await requireApiRole(ADMIN_ROLES);
@@ -17,7 +18,7 @@ export async function GET(request: NextRequest): Promise<Response> {
   const status = searchParams.get("status") ?? "active";
   const filter = status === "trash" ? { deletedAt: { $ne: null } } : { deletedAt: null };
   const page = Math.max(1, Number(searchParams.get("page") ?? "1"));
-  const pageSize = Math.min(50, Math.max(1, Number(searchParams.get("pageSize") ?? "5")));
+  const pageSize = parsePageSize(searchParams.get("pageSize"));
   const all = searchParams.get("all") === "true";
   const sortBy = searchParams.get("sortBy");
   const sortDir = searchParams.get("sortDir") === "desc" ? -1 : 1;

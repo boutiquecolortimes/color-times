@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/select";
 import { StatCard, type StatTint } from "@/components/admin/stat-card";
 import { AdminPagination } from "@/components/admin/admin-pagination";
+import { DEFAULT_PAGE_SIZE, usePageSize } from "@/hooks/use-page-size";
 import { BookingStatusBadge } from "@/components/admin/booking-status-badge";
 import { InvoiceStatusBadge } from "@/components/admin/invoice-status-badge";
 import { ServiceOrderStatusBadge } from "@/components/admin/service-order-status-badge";
@@ -27,7 +28,6 @@ import type { InvoiceStatus } from "@/models/Invoice";
 import type { ServiceOrderStatus } from "@/models/ServiceOrder";
 import type { CustomisationOrderStatus } from "@/models/CustomisationOrder";
 
-const PAGE_SIZE = 5;
 
 type ReportType =
   | "products"
@@ -379,6 +379,7 @@ async function fetchReport(params: {
   status: string;
   serviceType: string;
   page?: number;
+  pageSize?: number;
   all?: boolean;
 }): Promise<ReportData> {
   const searchParams = new URLSearchParams({ type: params.type, range: params.range });
@@ -392,7 +393,7 @@ async function fetchReport(params: {
     searchParams.set("all", "true");
   } else {
     searchParams.set("page", String(params.page ?? 1));
-    searchParams.set("pageSize", String(PAGE_SIZE));
+    searchParams.set("pageSize", String(params.pageSize ?? DEFAULT_PAGE_SIZE));
   }
 
   const res = await fetch(`/api/admin/reports?${searchParams.toString()}`);
@@ -409,11 +410,12 @@ export function ReportsClient() {
   const [status, setStatus] = useState("all");
   const [serviceType, setServiceType] = useState("all");
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = usePageSize(setPage);
   const [layout, setLayout] = useState<"table" | "card">("table");
   const [isExporting, setIsExporting] = useState(false);
 
   const { data, isLoading } = useQuery({
-    queryKey: ["admin", "reports", { reportType, range, customFrom, customTo, status, serviceType, page }],
+    queryKey: ["admin", "reports", { reportType, range, customFrom, customTo, status, serviceType, page, pageSize }],
     queryFn: () =>
       fetchReport({
         type: reportType,
@@ -423,6 +425,7 @@ export function ReportsClient() {
         status,
         serviceType,
         page,
+        pageSize,
       }),
   });
 
@@ -782,6 +785,8 @@ export function ReportsClient() {
 
       {pagination && (
         <AdminPagination
+          pageSize={pageSize}
+          onPageSizeChange={setPageSize}
           page={pagination.page}
           totalPages={pagination.totalPages}
           total={pagination.total}

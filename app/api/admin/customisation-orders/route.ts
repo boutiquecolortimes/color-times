@@ -12,6 +12,7 @@ import { syncOrderInvoiceSafely } from "@/lib/admin/order-invoices";
 import { apiSuccess, apiError, apiErrorFromUnknown } from "@/lib/api/response";
 import { escapeRegex } from "@/lib/utils";
 import { getCustomisationListSummary } from "@/lib/admin/list-summaries";
+import { parsePageSize } from "@/lib/admin/page-size";
 
 export async function GET(request: NextRequest): Promise<Response> {
   const auth = await requireApiRole(ADMIN_ROLES);
@@ -22,7 +23,7 @@ export async function GET(request: NextRequest): Promise<Response> {
   const searchParams = request.nextUrl.searchParams;
   const all = searchParams.get("all") === "true";
   const page = Math.max(1, Number(searchParams.get("page") ?? "1"));
-  const pageSize = Math.min(50, Math.max(1, Number(searchParams.get("pageSize") ?? "5")));
+  const pageSize = parsePageSize(searchParams.get("pageSize"));
   const status = searchParams.get("status");
   const view = searchParams.get("view") ?? "active";
   const sortBy = searchParams.get("sortBy");

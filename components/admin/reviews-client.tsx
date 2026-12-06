@@ -14,6 +14,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { AdminPagination } from "@/components/admin/admin-pagination";
+import { DEFAULT_PAGE_SIZE, usePageSize } from "@/hooks/use-page-size";
 import { ImagePreviewDialog } from "@/components/admin/image-preview-dialog";
 import { cn, formatDateTime } from "@/lib/utils";
 
@@ -35,11 +36,13 @@ interface Pagination {
 }
 
 async function fetchReviews(params: {
+  pageSize?: number;
   page: number;
   rating: string;
   search: string;
 }): Promise<{ reviews: ReviewRow[]; pagination: Pagination }> {
   const searchParams = new URLSearchParams({ page: String(params.page) });
+  searchParams.set("pageSize", String(params.pageSize ?? DEFAULT_PAGE_SIZE));
   if (params.rating !== "all") searchParams.set("rating", params.rating);
   if (params.search) searchParams.set("search", params.search);
 
@@ -51,14 +54,15 @@ async function fetchReviews(params: {
 
 export function ReviewsClient() {
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = usePageSize(setPage);
   const [rating, setRating] = useState("all");
   const [search, setSearch] = useState("");
   const [previewImages, setPreviewImages] = useState<string[]>([]);
   const [previewIndex, setPreviewIndex] = useState(-1);
 
   const { data, isLoading } = useQuery({
-    queryKey: ["admin", "reviews", { page, rating, search }],
-    queryFn: () => fetchReviews({ page, rating, search }),
+    queryKey: ["admin", "reviews", { page, pageSize, rating, search }],
+    queryFn: () => fetchReviews({ page, pageSize, rating, search }),
   });
 
   const reviews = data?.reviews ?? [];
@@ -170,6 +174,8 @@ export function ReviewsClient() {
 
       {pagination && (
         <AdminPagination
+          pageSize={pageSize}
+          onPageSizeChange={setPageSize}
           page={pagination.page}
           totalPages={pagination.totalPages}
           total={pagination.total}

@@ -56,6 +56,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import { AdminPagination } from "@/components/admin/admin-pagination";
+import { DEFAULT_PAGE_SIZE, usePageSize } from "@/hooks/use-page-size";
 import { useCanEdit } from "@/components/admin/current-user-context";
 import { staffMemberSchema, type StaffMemberInput } from "@/lib/validations/staff-member";
 import { salaryPaymentSchema, type SalaryPaymentInput } from "@/lib/validations/salary-payment";
@@ -95,6 +96,7 @@ function SortIcon({
 }
 
 async function fetchStaff(params: {
+  pageSize?: number;
   status: string;
   page: number;
   sortBy?: string;
@@ -102,6 +104,7 @@ async function fetchStaff(params: {
   all?: boolean;
 }): Promise<{ staff: StaffRow[]; pagination: Pagination }> {
   const searchParams = new URLSearchParams({ status: params.status, page: String(params.page) });
+  searchParams.set("pageSize", String(params.pageSize ?? DEFAULT_PAGE_SIZE));
   if (params.sortBy) searchParams.set("sortBy", params.sortBy);
   if (params.sortDir) searchParams.set("sortDir", params.sortDir);
   if (params.all) searchParams.set("all", "true");
@@ -158,6 +161,7 @@ function StaffTable({
   const [editing, setEditing] = useState<StaffRow | null>(null);
   const [status, setStatus] = useState<"active" | "trash">("active");
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = usePageSize(setPage);
   const [sortBy, setSortBy] = useState("name");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
   const [deleteTarget, setDeleteTarget] = useState<StaffRow | null>(null);
@@ -166,7 +170,8 @@ function StaffTable({
   const [isExporting, setIsExporting] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
-  const isDefaultQuery = status === "active" && page === 1 && sortBy === "name";
+  const isDefaultQuery =
+    pageSize === DEFAULT_PAGE_SIZE && status === "active" && page === 1 && sortBy === "name";
 
   function toggleSort(field: string) {
     if (sortBy === field) {
@@ -181,8 +186,8 @@ function StaffTable({
   const activeSortBy = sortBy === "name" ? undefined : sortBy;
 
   const { data } = useQuery({
-    queryKey: ["admin", "staff", { status, page, sortBy, sortDir }],
-    queryFn: () => fetchStaff({ status, page, sortBy: activeSortBy, sortDir }),
+    queryKey: ["admin", "staff", { status, page, pageSize, sortBy, sortDir }],
+    queryFn: () => fetchStaff({ status, page, pageSize, sortBy: activeSortBy, sortDir }),
     initialData: isDefaultQuery ? { staff: initialStaff, pagination: initialPagination } : undefined,
   });
 
@@ -684,6 +689,8 @@ function StaffTable({
       </div>
 
       <AdminPagination
+        pageSize={pageSize}
+        onPageSizeChange={setPageSize}
         page={pagination.page}
         totalPages={pagination.totalPages}
         total={pagination.total}
@@ -888,6 +895,7 @@ const PAYMENT_METHOD_LABELS: Record<string, string> = {
 };
 
 async function fetchSalaryPayments(params: {
+  pageSize?: number;
   status: string;
   page: number;
   sortBy?: string;
@@ -895,6 +903,7 @@ async function fetchSalaryPayments(params: {
   all?: boolean;
 }): Promise<{ payments: SalaryPaymentRow[]; pagination: Pagination }> {
   const searchParams = new URLSearchParams({ status: params.status, page: String(params.page) });
+  searchParams.set("pageSize", String(params.pageSize ?? DEFAULT_PAGE_SIZE));
   if (params.sortBy) searchParams.set("sortBy", params.sortBy);
   if (params.sortDir) searchParams.set("sortDir", params.sortDir);
   if (params.all) searchParams.set("all", "true");
@@ -922,6 +931,7 @@ function SalaryPaymentsTable() {
   const [editing, setEditing] = useState<SalaryPaymentRow | null>(null);
   const [status, setStatus] = useState<"active" | "trash">("active");
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = usePageSize(setPage);
   const [sortBy, setSortBy] = useState("paymentDate");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   const [deleteTarget, setDeleteTarget] = useState<SalaryPaymentRow | null>(null);
@@ -940,8 +950,8 @@ function SalaryPaymentsTable() {
   }
 
   const { data } = useQuery({
-    queryKey: ["admin", "salary-payments", { status, page, sortBy, sortDir }],
-    queryFn: () => fetchSalaryPayments({ status, page, sortBy, sortDir }),
+    queryKey: ["admin", "salary-payments", { status, page, pageSize, sortBy, sortDir }],
+    queryFn: () => fetchSalaryPayments({ status, page, pageSize, sortBy, sortDir }),
   });
 
   const { data: staffOptions = [] } = useQuery({
@@ -1442,6 +1452,8 @@ function SalaryPaymentsTable() {
 
       {pagination && (
         <AdminPagination
+          pageSize={pageSize}
+          onPageSizeChange={setPageSize}
           page={pagination.page}
           totalPages={pagination.totalPages}
           total={pagination.total}

@@ -5,6 +5,7 @@ import { BookingReview } from "@/models/BookingReview";
 import { requireApiRole } from "@/lib/api/require-role";
 import { ADMIN_ROLES } from "@/lib/auth/roles";
 import { apiSuccess, apiErrorFromUnknown } from "@/lib/api/response";
+import { parsePageSize } from "@/lib/admin/page-size";
 
 export async function GET(request: NextRequest): Promise<Response> {
   const auth = await requireApiRole(ADMIN_ROLES);
@@ -15,7 +16,7 @@ export async function GET(request: NextRequest): Promise<Response> {
 
     const searchParams = request.nextUrl.searchParams;
     const page = Math.max(1, Number(searchParams.get("page") ?? "1"));
-    const pageSize = Math.min(50, Math.max(1, Number(searchParams.get("pageSize") ?? "10")));
+    const pageSize = parsePageSize(searchParams.get("pageSize"));
     const ratingParam = searchParams.get("rating");
     const search = searchParams.get("search")?.trim();
 

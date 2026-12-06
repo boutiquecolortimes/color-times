@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import { connectToDatabase } from "@/lib/db/connect";
 import { Expense } from "@/models/Expense";
 import { ExpensesClient } from "@/components/admin/expenses-client";
+import { DEFAULT_PAGE_SIZE } from "@/lib/admin/page-size";
 
 export const metadata: Metadata = { title: "Expenses" };
 
-const PAGE_SIZE = 10;
+const PAGE_SIZE = DEFAULT_PAGE_SIZE;
 
 export default async function AdminExpensesPage() {
   await connectToDatabase();

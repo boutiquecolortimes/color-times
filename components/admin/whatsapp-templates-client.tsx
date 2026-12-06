@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import { AdminPagination } from "@/components/admin/admin-pagination";
+import { usePageSize } from "@/hooks/use-page-size";
 import {
   WhatsAppTemplateFormDialog,
   type WhatsAppTemplateRow,
@@ -15,7 +16,6 @@ import {
 import { TRIGGER_EVENT_LABELS } from "@/lib/notifications/trigger-events";
 import { WhatsAppChatBubble } from "@/components/admin/whatsapp-chat-preview";
 
-const PAGE_SIZE = 5;
 
 async function fetchTemplates(): Promise<WhatsAppTemplateRow[]> {
   const res = await fetch("/api/admin/whatsapp/templates");
@@ -35,6 +35,7 @@ export function WhatsAppTemplatesClient({
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [layout, setLayout] = useState<"table" | "card">("table");
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = usePageSize(setPage);
 
   const { data: templates = initialTemplates } = useQuery({
     queryKey: ["admin", "whatsapp", "templates"],
@@ -44,9 +45,9 @@ export function WhatsAppTemplatesClient({
 
   // Template lists are small and fetched in one shot — paginate on the
   // client instead of round-tripping to the server for each page.
-  const totalPages = Math.max(1, Math.ceil(templates.length / PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(templates.length / pageSize));
   const safePage = Math.min(page, totalPages);
-  const pagedTemplates = templates.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+  const pagedTemplates = templates.slice((safePage - 1) * pageSize, safePage * pageSize);
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
@@ -255,6 +256,8 @@ export function WhatsAppTemplatesClient({
       )}
 
       <AdminPagination
+        pageSize={pageSize}
+        onPageSizeChange={setPageSize}
         page={safePage}
         totalPages={totalPages}
         total={templates.length}

@@ -4,10 +4,11 @@ import { CustomisationOrder } from "@/models/CustomisationOrder";
 import { User } from "@/models/User";
 import { CustomisationClient } from "@/components/admin/customisation-client";
 import { getCustomisationListSummary } from "@/lib/admin/list-summaries";
+import { DEFAULT_PAGE_SIZE } from "@/lib/admin/page-size";
 
 export const metadata: Metadata = { title: "Customisation" };
 
-const PAGE_SIZE = 5;
+const PAGE_SIZE = DEFAULT_PAGE_SIZE;
 
 export default async function AdminCustomisationPage() {
   await connectToDatabase();

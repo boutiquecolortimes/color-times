@@ -41,6 +41,7 @@ import { InvoiceStatusBadge } from "@/components/admin/invoice-status-badge";
 import { StatusTabs } from "@/components/admin/list-toolbar";
 import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import { AdminPagination } from "@/components/admin/admin-pagination";
+import { DEFAULT_PAGE_SIZE, usePageSize } from "@/hooks/use-page-size";
 import { MobileListBar } from "@/components/admin/mobile-list-bar";
 import { useCanEdit } from "@/components/admin/current-user-context";
 import { downloadPdf, downloadExcel } from "@/lib/admin/export";
@@ -141,6 +142,7 @@ function formatCurrency(value: number): string {
 }
 
 async function fetchInvoices(params: {
+  pageSize?: number;
   page: number;
   status: string;
   type: string;
@@ -157,6 +159,7 @@ async function fetchInvoices(params: {
     sortBy: params.sortBy,
     sortDir: params.sortDir,
   });
+  searchParams.set("pageSize", String(params.pageSize ?? DEFAULT_PAGE_SIZE));
   if (params.status !== "all") searchParams.set("status", params.status);
   if (params.type !== "all") searchParams.set("type", params.type);
   if (params.search) searchParams.set("search", params.search);
@@ -182,6 +185,7 @@ export function InvoicesClient({
   const router = useRouter();
   const canEdit = useCanEdit();
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = usePageSize(setPage);
   const [status, setStatus] = useState("all");
   const [view, setView] = useState<"active" | "trash">("active");
   const [layout, setLayout] = useState<"table" | "card">("table");
@@ -221,6 +225,7 @@ export function InvoicesClient({
   }
 
   const isDefaultQuery =
+    pageSize === DEFAULT_PAGE_SIZE &&
     page === 1 &&
     status === "all" &&
     type === "all" &&
@@ -231,8 +236,8 @@ export function InvoicesClient({
     attention === "";
 
   const { data } = useQuery({
-    queryKey: ["admin", "invoices", { page, status, type, view, search, sortBy, sortDir, attention }],
-    queryFn: () => fetchInvoices({ page, status, type, view, search, sortBy, sortDir, attention }),
+    queryKey: ["admin", "invoices", { page, pageSize, status, type, view, search, sortBy, sortDir, attention }],
+    queryFn: () => fetchInvoices({ page, pageSize, status, type, view, search, sortBy, sortDir, attention }),
     initialData: isDefaultQuery
       ? { invoices: initialInvoices, pagination: initialPagination, typeCounts: initialTypeCounts }
       : undefined,
@@ -995,6 +1000,8 @@ export function InvoicesClient({
       )}
 
       <AdminPagination
+        pageSize={pageSize}
+        onPageSizeChange={setPageSize}
         page={pagination.page}
         totalPages={pagination.totalPages}
         total={pagination.total}

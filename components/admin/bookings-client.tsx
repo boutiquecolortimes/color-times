@@ -53,6 +53,7 @@ import { PickupBookingDialog } from "@/components/admin/pickup-booking-dialog";
 import { CancelBookingDialog } from "@/components/admin/cancel-booking-dialog";
 import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import { AdminPagination } from "@/components/admin/admin-pagination";
+import { DEFAULT_PAGE_SIZE, usePageSize } from "@/hooks/use-page-size";
 import { MobileListBar } from "@/components/admin/mobile-list-bar";
 import { DatePicker } from "@/components/ui/date-picker";
 import { useCanEdit } from "@/components/admin/current-user-context";
@@ -249,6 +250,7 @@ const STATUS_TABS: { value: string; label: string; countKey: keyof StatusCounts 
 // offered as a destination.
 
 async function fetchBookings(params: {
+  pageSize?: number;
   page: number;
   status: string;
   from: string;
@@ -266,6 +268,7 @@ async function fetchBookings(params: {
   statusCounts: StatusCounts;
 }> {
   const searchParams = new URLSearchParams({ page: String(params.page) });
+  searchParams.set("pageSize", String(params.pageSize ?? DEFAULT_PAGE_SIZE));
   if (params.status !== "all") searchParams.set("status", params.status);
   if (params.from) searchParams.set("from", params.from);
   if (params.to) searchParams.set("to", params.to);
@@ -298,6 +301,7 @@ export function BookingsClient({
   const queryClient = useQueryClient();
   const canEdit = useCanEdit();
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = usePageSize(setPage);
   const [status, setStatus] = useState("all");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
@@ -323,6 +327,7 @@ export function BookingsClient({
   const [isExporting, setIsExporting] = useState(false);
 
   const isDefaultQuery =
+    pageSize === DEFAULT_PAGE_SIZE &&
     page === 1 &&
     status === "all" &&
     from === "" &&
@@ -344,8 +349,8 @@ export function BookingsClient({
   }
 
   const { data } = useQuery({
-    queryKey: ["admin", "bookings", { page, status, from, to, search, sortBy, sortDir, trashView, attention }],
-    queryFn: () => fetchBookings({ page, status, from, to, search, sortBy, sortDir, view: trashView, attention }),
+    queryKey: ["admin", "bookings", { page, pageSize, status, from, to, search, sortBy, sortDir, trashView, attention }],
+    queryFn: () => fetchBookings({ page, pageSize, status, from, to, search, sortBy, sortDir, view: trashView, attention }),
     initialData: isDefaultQuery
       ? {
           bookings: initialBookings,
@@ -1239,6 +1244,8 @@ export function BookingsClient({
           )}
 
           <AdminPagination
+            pageSize={pageSize}
+            onPageSizeChange={setPageSize}
             page={pagination.page}
             totalPages={pagination.totalPages}
             total={pagination.total}

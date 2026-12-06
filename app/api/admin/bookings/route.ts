@@ -15,6 +15,7 @@ import { getBookingsSummary } from "@/lib/admin/bookings-summary";
 import { bookingAttentionFilter, isBookingAttention } from "@/lib/admin/attention-filters";
 import { ensureBookingStatusUpdatedAt } from "@/lib/admin/booking-activity-backfill";
 import { securityIncludingExcess } from "@/lib/admin/booking-status";
+import { parsePageSize } from "@/lib/admin/page-size";
 
 export async function GET(request: NextRequest): Promise<Response> {
   const auth = await requireApiRole(ADMIN_ROLES);
@@ -26,7 +27,7 @@ export async function GET(request: NextRequest): Promise<Response> {
   const searchParams = request.nextUrl.searchParams;
   const all = searchParams.get("all") === "true";
   const page = Math.max(1, Number(searchParams.get("page") ?? "1"));
-  const pageSize = Math.min(200, Math.max(1, Number(searchParams.get("pageSize") ?? "5")));
+  const pageSize = parsePageSize(searchParams.get("pageSize"), 200);
   const status = searchParams.get("status");
   const from = searchParams.get("from");
   const to = searchParams.get("to");

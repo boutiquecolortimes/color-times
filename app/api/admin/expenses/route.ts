@@ -5,6 +5,7 @@ import { expenseSchema } from "@/lib/validations/expense";
 import { requireApiRole } from "@/lib/api/require-role";
 import { ADMIN_ROLES } from "@/lib/auth/roles";
 import { apiSuccess, apiErrorFromUnknown } from "@/lib/api/response";
+import { parsePageSize } from "@/lib/admin/page-size";
 
 export async function GET(request: NextRequest): Promise<Response> {
   const auth = await requireApiRole(ADMIN_ROLES);
@@ -21,7 +22,7 @@ export async function GET(request: NextRequest): Promise<Response> {
   if (category) filter.category = category;
 
   const page = Math.max(1, Number(searchParams.get("page") ?? "1"));
-  const pageSize = Math.min(50, Math.max(1, Number(searchParams.get("pageSize") ?? "10")));
+  const pageSize = parsePageSize(searchParams.get("pageSize"));
   const all = searchParams.get("all") === "true";
   const sortBy = searchParams.get("sortBy");
   const sortDir = searchParams.get("sortDir") === "desc" ? -1 : 1;

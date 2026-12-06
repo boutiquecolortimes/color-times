@@ -4,10 +4,11 @@ import { ServiceOrder } from "@/models/ServiceOrder";
 import { Product } from "@/models/Product";
 import "@/models/Booking";
 import { ServiceOrdersClient } from "@/components/admin/service-orders-client";
+import { DEFAULT_PAGE_SIZE } from "@/lib/admin/page-size";
 
 export const metadata: Metadata = { title: "Dry Clean & Tailor" };
 
-const PAGE_SIZE = 5;
+const PAGE_SIZE = DEFAULT_PAGE_SIZE;
 
 export default async function AdminServicesPage() {
   await connectToDatabase();

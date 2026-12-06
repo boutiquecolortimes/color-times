@@ -27,6 +27,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { AdminPagination } from "@/components/admin/admin-pagination";
+import { DEFAULT_PAGE_SIZE, usePageSize } from "@/hooks/use-page-size";
 import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import { useCanEdit } from "@/components/admin/current-user-context";
 import { cn } from "@/lib/utils";
@@ -286,11 +287,11 @@ const ENTITIES: EntityConfig[] = [
 
 async function fetchTrash(
   entity: EntityConfig,
-  params: { page: number; search: string; sortBy?: string; sortDir?: "asc" | "desc" }
+  params: { page: number; pageSize?: number; search: string; sortBy?: string; sortDir?: "asc" | "desc" }
 ): Promise<{ rows: TrashRow[]; pagination: Pagination }> {
   const searchParams = new URLSearchParams({
     page: String(params.page),
-    pageSize: "10",
+    pageSize: String(params.pageSize ?? DEFAULT_PAGE_SIZE),
     [entity.listParam]: "trash",
   });
   if (params.search) searchParams.set("search", params.search);
@@ -345,6 +346,7 @@ function EntityTrashPanel({ entity }: { entity: EntityConfig }) {
   const queryClient = useQueryClient();
   const canEdit = useCanEdit();
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = usePageSize(setPage);
   const [search, setSearch] = useState("");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [confirmAction, setConfirmAction] = useState<"restore" | "permanent-delete" | null>(null);
@@ -363,8 +365,8 @@ function EntityTrashPanel({ entity }: { entity: EntityConfig }) {
   }
 
   const { data, isFetching } = useQuery({
-    queryKey: ["admin", "trash", entity.key, { page, search, sortBy, sortDir }],
-    queryFn: () => fetchTrash(entity, { page, search, sortBy, sortDir }),
+    queryKey: ["admin", "trash", entity.key, { page, pageSize, search, sortBy, sortDir }],
+    queryFn: () => fetchTrash(entity, { page, pageSize, search, sortBy, sortDir }),
   });
 
   const rows = data?.rows ?? [];
@@ -680,6 +682,8 @@ function EntityTrashPanel({ entity }: { entity: EntityConfig }) {
 
       {pagination && (
         <AdminPagination
+          pageSize={pageSize}
+          onPageSizeChange={setPageSize}
           page={pagination.page}
           totalPages={pagination.totalPages}
           total={pagination.total}

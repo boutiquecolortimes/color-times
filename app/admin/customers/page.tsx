@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import { connectToDatabase } from "@/lib/db/connect";
 import { User } from "@/models/User";
 import { CustomersClient } from "@/components/admin/customers-client";
+import { DEFAULT_PAGE_SIZE } from "@/lib/admin/page-size";
 
 export const metadata: Metadata = { title: "Customers" };
 
-const PAGE_SIZE = 5;
+const PAGE_SIZE = DEFAULT_PAGE_SIZE;
 
 export default async function AdminCustomersPage() {
   await connectToDatabase();

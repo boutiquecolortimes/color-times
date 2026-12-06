@@ -38,6 +38,7 @@ import {
 import { CustomerImportDialog } from "@/components/admin/customer-import-dialog";
 import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import { AdminPagination } from "@/components/admin/admin-pagination";
+import { DEFAULT_PAGE_SIZE, usePageSize } from "@/hooks/use-page-size";
 import { MobileListBar } from "@/components/admin/mobile-list-bar";
 import { useCanEdit } from "@/components/admin/current-user-context";
 import { downloadExcel, downloadPdf } from "@/lib/admin/export";
@@ -79,6 +80,7 @@ interface Pagination {
 }
 
 async function fetchCustomers(params: {
+  pageSize?: number;
   page: number;
   search: string;
   sortBy?: string;
@@ -87,6 +89,7 @@ async function fetchCustomers(params: {
   all?: boolean;
 }): Promise<{ customers: CustomerRow[]; pagination: Pagination }> {
   const searchParams = new URLSearchParams({ page: String(params.page) });
+  searchParams.set("pageSize", String(params.pageSize ?? DEFAULT_PAGE_SIZE));
   if (params.search) searchParams.set("search", params.search);
   if (params.sortBy) searchParams.set("sortBy", params.sortBy);
   if (params.sortDir) searchParams.set("sortDir", params.sortDir);
@@ -122,6 +125,7 @@ export function CustomersClient({
   const queryClient = useQueryClient();
   const canEdit = useCanEdit();
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = usePageSize(setPage);
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState("createdAt");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
@@ -136,6 +140,7 @@ export function CustomersClient({
   const [isExporting, setIsExporting] = useState(false);
 
   const isDefaultQuery =
+    pageSize === DEFAULT_PAGE_SIZE &&
     page === 1 && search === "" && sortBy === "createdAt" && sortDir === "desc" && trashView === "active";
 
   function toggleSort(field: string) {
@@ -149,8 +154,8 @@ export function CustomersClient({
   }
 
   const { data } = useQuery({
-    queryKey: ["admin", "customers", { page, search, sortBy, sortDir, trashView }],
-    queryFn: () => fetchCustomers({ page, search, sortBy, sortDir, view: trashView }),
+    queryKey: ["admin", "customers", { page, pageSize, search, sortBy, sortDir, trashView }],
+    queryFn: () => fetchCustomers({ page, pageSize, search, sortBy, sortDir, view: trashView }),
     initialData: isDefaultQuery
       ? { customers: initialCustomers, pagination: initialPagination }
       : undefined,
@@ -713,6 +718,8 @@ export function CustomersClient({
       )}
 
       <AdminPagination
+        pageSize={pageSize}
+        onPageSizeChange={setPageSize}
         page={pagination.page}
         totalPages={pagination.totalPages}
         total={pagination.total}

@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { AdminPagination } from "@/components/admin/admin-pagination";
+import { DEFAULT_PAGE_SIZE, usePageSize } from "@/hooks/use-page-size";
 import {
   Select,
   SelectContent,
@@ -58,11 +59,13 @@ interface Pagination {
 }
 
 async function fetchLogs(params: {
+  pageSize?: number;
   page: number;
   status: string;
   search: string;
 }): Promise<{ logs: NotificationLogRow[]; pagination: Pagination }> {
   const searchParams = new URLSearchParams({ page: String(params.page) });
+  searchParams.set("pageSize", String(params.pageSize ?? DEFAULT_PAGE_SIZE));
   if (params.status !== "all") searchParams.set("status", params.status);
   if (params.search) searchParams.set("search", params.search);
 
@@ -74,12 +77,13 @@ async function fetchLogs(params: {
 
 export function WhatsAppLogList() {
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = usePageSize(setPage);
   const [status, setStatus] = useState("all");
   const [search, setSearch] = useState("");
 
   const { data } = useQuery({
-    queryKey: ["admin", "whatsapp", "logs", { page, status, search }],
-    queryFn: () => fetchLogs({ page, status, search }),
+    queryKey: ["admin", "whatsapp", "logs", { page, pageSize, status, search }],
+    queryFn: () => fetchLogs({ page, pageSize, status, search }),
   });
 
   const logs = data?.logs ?? [];
@@ -195,6 +199,8 @@ export function WhatsAppLogList() {
 
       {pagination && (
         <AdminPagination
+          pageSize={pageSize}
+          onPageSizeChange={setPageSize}
           page={pagination.page}
           totalPages={pagination.totalPages}
           total={pagination.total}

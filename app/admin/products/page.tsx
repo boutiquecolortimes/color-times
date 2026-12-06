@@ -6,10 +6,11 @@ import { connectToDatabase } from "@/lib/db/connect";
 import { Product } from "@/models/Product";
 import { Category } from "@/models/Category";
 import { ProductsClient } from "@/components/admin/products-client";
+import { DEFAULT_PAGE_SIZE } from "@/lib/admin/page-size";
 
 export const metadata: Metadata = { title: "Products" };
 
-const PAGE_SIZE = 5;
+const PAGE_SIZE = DEFAULT_PAGE_SIZE;
 
 export default async function AdminProductsPage() {
   const currentUser = await getCurrentUser();

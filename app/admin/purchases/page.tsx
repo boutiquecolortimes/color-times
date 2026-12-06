@@ -3,10 +3,11 @@ import { connectToDatabase } from "@/lib/db/connect";
 import { Purchase } from "@/models/Purchase";
 import "@/models/Product";
 import { PurchasesClient } from "@/components/admin/purchases-client";
+import { DEFAULT_PAGE_SIZE } from "@/lib/admin/page-size";
 
 export const metadata: Metadata = { title: "Purchases" };
 
-const PAGE_SIZE = 10;
+const PAGE_SIZE = DEFAULT_PAGE_SIZE;
 
 export default async function AdminPurchasesPage() {
   await connectToDatabase();

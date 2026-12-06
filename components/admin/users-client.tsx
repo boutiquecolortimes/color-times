@@ -41,12 +41,12 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import { AdminPagination } from "@/components/admin/admin-pagination";
+import { usePageSize } from "@/hooks/use-page-size";
 import { MobileListBar } from "@/components/admin/mobile-list-bar";
 import { createStaffSchema, type CreateStaffInput } from "@/lib/validations/staff";
 import { formatDate } from "@/lib/utils";
 import type { UserRole } from "@/models/User";
 
-const PAGE_SIZE = 5;
 
 interface StaffUser {
   _id: string;
@@ -150,6 +150,7 @@ export function UsersClient({
   const [temporaryPassword, setTemporaryPassword] = useState<string | null>(null);
   const [layout, setLayout] = useState<"table" | "card">("table");
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = usePageSize(setPage);
   const [sortBy, setSortBy] = useState<keyof StaffUser>("createdAt");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
 
@@ -181,9 +182,9 @@ export function UsersClient({
     }
     return sortDir === "asc" ? comparison : -comparison;
   });
-  const totalPages = Math.max(1, Math.ceil(sortedUsers.length / PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(sortedUsers.length / pageSize));
   const safePage = Math.min(page, totalPages);
-  const pagedUsers = sortedUsers.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+  const pagedUsers = sortedUsers.slice((safePage - 1) * pageSize, safePage * pageSize);
 
   const canAssignPrivilegedRoles = currentUserRole === "super_admin";
   const roleOptions = canAssignPrivilegedRoles
@@ -576,6 +577,8 @@ export function UsersClient({
       )}
 
       <AdminPagination
+        pageSize={pageSize}
+        onPageSizeChange={setPageSize}
         page={safePage}
         totalPages={totalPages}
         total={users.length}

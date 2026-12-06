@@ -11,6 +11,7 @@ import { buildWordSearchClauses } from "@/lib/utils";
 import { isProductAttention } from "@/lib/admin/attention-filters";
 import { lowStockProductIds } from "@/lib/admin/low-stock";
 import { PRODUCT_STATUSES, type ProductStatus } from "@/models/Product";
+import { parsePageSize } from "@/lib/admin/page-size";
 
 const SORTABLE_FIELDS = new Set([
   "name",
@@ -32,7 +33,7 @@ export async function GET(request: NextRequest): Promise<Response> {
   const searchParams = request.nextUrl.searchParams;
   const all = searchParams.get("all") === "true";
   const page = Math.max(1, Number(searchParams.get("page") ?? "1"));
-  const pageSize = Math.min(100, Math.max(1, Number(searchParams.get("pageSize") ?? "5")));
+  const pageSize = parsePageSize(searchParams.get("pageSize"));
   const search = searchParams.get("search")?.trim();
   const category = searchParams.get("category");
   const status = searchParams.get("status") ?? "active";

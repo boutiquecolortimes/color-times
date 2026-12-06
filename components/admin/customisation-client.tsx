@@ -25,6 +25,7 @@ import {
 import { CustomisationStatusBadge } from "@/components/admin/customisation-status-badge";
 import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import { AdminPagination } from "@/components/admin/admin-pagination";
+import { DEFAULT_PAGE_SIZE, usePageSize } from "@/hooks/use-page-size";
 import { MobileListBar } from "@/components/admin/mobile-list-bar";
 import { useCanEdit } from "@/components/admin/current-user-context";
 import type { CustomisationOrderRow, CustomerOption } from "@/components/admin/customisation-form-dialog";
@@ -70,6 +71,7 @@ interface OrdersResult {
 }
 
 async function fetchOrders(params: {
+  pageSize?: number;
   page: number;
   status: string;
   view: string;
@@ -81,6 +83,7 @@ async function fetchOrders(params: {
   all?: boolean;
 }): Promise<OrdersResult> {
   const searchParams = new URLSearchParams({ page: String(params.page), view: params.view });
+  searchParams.set("pageSize", String(params.pageSize ?? DEFAULT_PAGE_SIZE));
   if (params.status !== "all") searchParams.set("status", params.status);
   if (params.search) searchParams.set("search", params.search);
   if (params.from) searchParams.set("from", params.from);
@@ -124,6 +127,7 @@ export function CustomisationClient({
   const queryClient = useQueryClient();
   const canEdit = useCanEdit();
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = usePageSize(setPage);
   const [status, setStatus] = useState("all");
   const [view, setView] = useState<"active" | "trash">("active");
   const [layout, setLayout] = useState<"table" | "card">("table");
@@ -161,6 +165,7 @@ export function CustomisationClient({
   const [to, setTo] = useState("");
 
   const isDefaultQuery =
+    pageSize === DEFAULT_PAGE_SIZE &&
     page === 1 &&
     status === "all" &&
     view === "active" &&
@@ -181,8 +186,8 @@ export function CustomisationClient({
   }
 
   const { data } = useQuery({
-    queryKey: ["admin", "customisation-orders", { page, status, view, search, from, to, sortBy, sortDir }],
-    queryFn: () => fetchOrders({ page, status, view, search, from, to, sortBy, sortDir }),
+    queryKey: ["admin", "customisation-orders", { page, pageSize, status, view, search, from, to, sortBy, sortDir }],
+    queryFn: () => fetchOrders({ page, pageSize, status, view, search, from, to, sortBy, sortDir }),
     initialData: isDefaultQuery
       ? {
           orders: initialOrders,
@@ -699,6 +704,8 @@ export function CustomisationClient({
       )}
 
       <AdminPagination
+        pageSize={pageSize}
+        onPageSizeChange={setPageSize}
         page={pagination.page}
         totalPages={pagination.totalPages}
         total={pagination.total}

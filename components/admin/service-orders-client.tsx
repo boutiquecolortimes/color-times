@@ -39,6 +39,7 @@ import { DatePicker } from "@/components/ui/date-picker";
 import { ServiceOrderStatusBadge } from "@/components/admin/service-order-status-badge";
 import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import { AdminPagination } from "@/components/admin/admin-pagination";
+import { DEFAULT_PAGE_SIZE, usePageSize } from "@/hooks/use-page-size";
 import { MobileListBar } from "@/components/admin/mobile-list-bar";
 import {
   ServiceOrderFormDialog,
@@ -75,6 +76,7 @@ function formatCurrency(value?: number): string {
 }
 
 async function fetchServiceOrders(params: {
+  pageSize?: number;
   page: number;
   status: string;
   serviceType: ServiceType;
@@ -91,6 +93,7 @@ async function fetchServiceOrders(params: {
     view: params.view,
     serviceType: params.serviceType,
   });
+  searchParams.set("pageSize", String(params.pageSize ?? DEFAULT_PAGE_SIZE));
   if (params.status !== "all") searchParams.set("status", params.status);
   if (params.search) searchParams.set("search", params.search);
   if (params.from) searchParams.set("from", params.from);
@@ -130,6 +133,7 @@ export function ServiceOrdersClient({
   const queryClient = useQueryClient();
   const canEdit = useCanEdit();
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = usePageSize(setPage);
   const [status, setStatus] = useState("all");
   const [serviceType, setServiceType] = useState<ServiceType>("dry_clean");
   const [view, setView] = useState<"active" | "trash">("active");
@@ -145,6 +149,7 @@ export function ServiceOrdersClient({
   const [isExporting, setIsExporting] = useState(false);
 
   const isDefaultQuery =
+    pageSize === DEFAULT_PAGE_SIZE &&
     page === 1 &&
     status === "all" &&
     serviceType === "dry_clean" &&
@@ -166,8 +171,8 @@ export function ServiceOrdersClient({
   }
 
   const { data } = useQuery({
-    queryKey: ["admin", "service-orders", { page, status, serviceType, view, search, from, to, sortBy, sortDir }],
-    queryFn: () => fetchServiceOrders({ page, status, serviceType, view, search, from, to, sortBy, sortDir }),
+    queryKey: ["admin", "service-orders", { page, pageSize, status, serviceType, view, search, from, to, sortBy, sortDir }],
+    queryFn: () => fetchServiceOrders({ page, pageSize, status, serviceType, view, search, from, to, sortBy, sortDir }),
     initialData: isDefaultQuery
       ? { orders: initialOrders, pagination: initialPagination }
       : undefined,
@@ -750,6 +755,8 @@ export function ServiceOrdersClient({
       )}
 
       <AdminPagination
+        pageSize={pageSize}
+        onPageSizeChange={setPageSize}
         page={pagination.page}
         totalPages={pagination.totalPages}
         total={pagination.total}

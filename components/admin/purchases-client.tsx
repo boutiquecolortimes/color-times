@@ -56,6 +56,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import { AdminPagination } from "@/components/admin/admin-pagination";
+import { DEFAULT_PAGE_SIZE, usePageSize } from "@/hooks/use-page-size";
 import { useCanEdit } from "@/components/admin/current-user-context";
 import { purchaseSchema, type PurchaseInput } from "@/lib/validations/purchase";
 import { downloadExcel, downloadPdf } from "@/lib/admin/export";
@@ -123,6 +124,7 @@ function SortIcon({
 }
 
 async function fetchPurchases(params: {
+  pageSize?: number;
   status: string;
   page: number;
   sortBy?: string;
@@ -130,6 +132,7 @@ async function fetchPurchases(params: {
   all?: boolean;
 }): Promise<{ purchases: PurchaseRow[]; pagination: Pagination }> {
   const searchParams = new URLSearchParams({ status: params.status, page: String(params.page) });
+  searchParams.set("pageSize", String(params.pageSize ?? DEFAULT_PAGE_SIZE));
   if (params.sortBy) searchParams.set("sortBy", params.sortBy);
   if (params.sortDir) searchParams.set("sortDir", params.sortDir);
   if (params.all) searchParams.set("all", "true");
@@ -159,6 +162,7 @@ export function PurchasesClient({
   const [editing, setEditing] = useState<PurchaseRow | null>(null);
   const [status, setStatus] = useState<"active" | "trash">("active");
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = usePageSize(setPage);
   const [sortBy, setSortBy] = useState("purchaseDate");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   const [deleteTarget, setDeleteTarget] = useState<PurchaseRow | null>(null);
@@ -167,7 +171,8 @@ export function PurchasesClient({
   const [isExporting, setIsExporting] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
-  const isDefaultQuery = status === "active" && page === 1 && sortBy === "purchaseDate" && sortDir === "desc";
+  const isDefaultQuery =
+    pageSize === DEFAULT_PAGE_SIZE && status === "active" && page === 1 && sortBy === "purchaseDate" && sortDir === "desc";
 
   function toggleSort(field: string) {
     if (sortBy === field) {
@@ -180,8 +185,8 @@ export function PurchasesClient({
   }
 
   const { data } = useQuery({
-    queryKey: ["admin", "purchases", { status, page, sortBy, sortDir }],
-    queryFn: () => fetchPurchases({ status, page, sortBy, sortDir }),
+    queryKey: ["admin", "purchases", { status, page, pageSize, sortBy, sortDir }],
+    queryFn: () => fetchPurchases({ status, page, pageSize, sortBy, sortDir }),
     initialData: isDefaultQuery ? { purchases: initialPurchases, pagination: initialPagination } : undefined,
   });
 
@@ -772,6 +777,8 @@ export function PurchasesClient({
       </div>
 
       <AdminPagination
+        pageSize={pageSize}
+        onPageSizeChange={setPageSize}
         page={pagination.page}
         totalPages={pagination.totalPages}
         total={pagination.total}

@@ -21,6 +21,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import type { SaleRow, CustomerOption } from "@/components/admin/sale-form-dialog";
 import { AdminPagination } from "@/components/admin/admin-pagination";
+import { DEFAULT_PAGE_SIZE, usePageSize } from "@/hooks/use-page-size";
 import { MobileListBar } from "@/components/admin/mobile-list-bar";
 import { useCanEdit } from "@/components/admin/current-user-context";
 import { ListToolbar, StatusTabs, SummaryTiles } from "@/components/admin/list-toolbar";
@@ -69,6 +70,7 @@ interface SalesResult {
 }
 
 async function fetchSales(params: {
+  pageSize?: number;
   page: number;
   view: string;
   payment: string;
@@ -80,6 +82,7 @@ async function fetchSales(params: {
   all?: boolean;
 }): Promise<SalesResult> {
   const searchParams = new URLSearchParams({ page: String(params.page), view: params.view });
+  searchParams.set("pageSize", String(params.pageSize ?? DEFAULT_PAGE_SIZE));
   if (params.payment !== "all") searchParams.set("payment", params.payment);
   if (params.search) searchParams.set("search", params.search);
   if (params.from) searchParams.set("from", params.from);
@@ -112,6 +115,7 @@ export function SalesClient({
   const queryClient = useQueryClient();
   const canEdit = useCanEdit();
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = usePageSize(setPage);
   const [view, setView] = useState<"active" | "trash">("active");
   const [layout, setLayout] = useState<"table" | "card">("table");
   const [sortBy, setSortBy] = useState("createdAt");
@@ -130,6 +134,7 @@ export function SalesClient({
   const [isExporting, setIsExporting] = useState(false);
 
   const isDefaultQuery =
+    pageSize === DEFAULT_PAGE_SIZE &&
     page === 1 &&
     view === "active" &&
     payment === "all" &&
@@ -187,8 +192,8 @@ export function SalesClient({
   }
 
   const { data } = useQuery({
-    queryKey: ["admin", "sales", { page, view, payment, search, from, to, sortBy, sortDir }],
-    queryFn: () => fetchSales({ page, view, payment, search, from, to, sortBy, sortDir }),
+    queryKey: ["admin", "sales", { page, pageSize, view, payment, search, from, to, sortBy, sortDir }],
+    queryFn: () => fetchSales({ page, pageSize, view, payment, search, from, to, sortBy, sortDir }),
     initialData: isDefaultQuery
       ? {
           sales: initialSales,
@@ -823,6 +828,8 @@ export function SalesClient({
       )}
 
       <AdminPagination
+        pageSize={pageSize}
+        onPageSizeChange={setPageSize}
         page={pagination.page}
         totalPages={pagination.totalPages}
         total={pagination.total}

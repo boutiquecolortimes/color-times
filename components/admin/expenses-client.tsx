@@ -55,6 +55,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import { AdminPagination } from "@/components/admin/admin-pagination";
+import { DEFAULT_PAGE_SIZE, usePageSize } from "@/hooks/use-page-size";
 import { useCanEdit } from "@/components/admin/current-user-context";
 import { expenseSchema, type ExpenseInput } from "@/lib/validations/expense";
 import { downloadExcel, downloadPdf } from "@/lib/admin/export";
@@ -106,6 +107,7 @@ function SortIcon({
 }
 
 async function fetchExpenses(params: {
+  pageSize?: number;
   status: string;
   category?: string;
   page: number;
@@ -114,6 +116,7 @@ async function fetchExpenses(params: {
   all?: boolean;
 }): Promise<{ expenses: ExpenseRow[]; pagination: Pagination }> {
   const searchParams = new URLSearchParams({ status: params.status, page: String(params.page) });
+  searchParams.set("pageSize", String(params.pageSize ?? DEFAULT_PAGE_SIZE));
   if (params.category) searchParams.set("category", params.category);
   if (params.sortBy) searchParams.set("sortBy", params.sortBy);
   if (params.sortDir) searchParams.set("sortDir", params.sortDir);
@@ -138,6 +141,7 @@ export function ExpensesClient({
   const [status, setStatus] = useState<"active" | "trash">("active");
   const [category, setCategory] = useState<string>(ALL_CATEGORIES_VALUE);
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = usePageSize(setPage);
   const [sortBy, setSortBy] = useState("expenseDate");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   const [deleteTarget, setDeleteTarget] = useState<ExpenseRow | null>(null);
@@ -148,6 +152,7 @@ export function ExpensesClient({
 
   const activeCategory = category === ALL_CATEGORIES_VALUE ? undefined : category;
   const isDefaultQuery =
+    pageSize === DEFAULT_PAGE_SIZE &&
     status === "active" && !activeCategory && page === 1 && sortBy === "expenseDate" && sortDir === "desc";
 
   function toggleSort(field: string) {
@@ -161,8 +166,8 @@ export function ExpensesClient({
   }
 
   const { data } = useQuery({
-    queryKey: ["admin", "expenses", { status, category: activeCategory, page, sortBy, sortDir }],
-    queryFn: () => fetchExpenses({ status, category: activeCategory, page, sortBy, sortDir }),
+    queryKey: ["admin", "expenses", { status, category: activeCategory, page, pageSize, sortBy, sortDir }],
+    queryFn: () => fetchExpenses({ status, category: activeCategory, page, pageSize, sortBy, sortDir }),
     initialData: isDefaultQuery ? { expenses: initialExpenses, pagination: initialPagination } : undefined,
   });
 
@@ -681,6 +686,8 @@ export function ExpensesClient({
       </div>
 
       <AdminPagination
+        pageSize={pageSize}
+        onPageSizeChange={setPageSize}
         page={pagination.page}
         totalPages={pagination.totalPages}
         total={pagination.total}

@@ -17,6 +17,7 @@ import { ADMIN_ROLES } from "@/lib/auth/roles";
 import { recordAuditLog } from "@/lib/audit/log";
 import { apiSuccess, apiError, apiErrorFromUnknown } from "@/lib/api/response";
 import { invoiceAttentionFilter, isInvoiceAttention } from "@/lib/admin/attention-filters";
+import { parsePageSize } from "@/lib/admin/page-size";
 
 const SORTABLE_FIELDS = new Set(["invoiceNumber", "total", "amountDue", "amountPaid", "dueDate", "createdAt", "status", "deletedAt"]);
 
@@ -29,7 +30,7 @@ export async function GET(request: NextRequest): Promise<Response> {
   const searchParams = request.nextUrl.searchParams;
   const all = searchParams.get("all") === "true";
   const page = Math.max(1, Number(searchParams.get("page") ?? "1"));
-  const pageSize = Math.min(50, Math.max(1, Number(searchParams.get("pageSize") ?? "5")));
+  const pageSize = parsePageSize(searchParams.get("pageSize"));
   const status = searchParams.get("status");
   const view = searchParams.get("view") ?? "active";
   const search = searchParams.get("search")?.trim();

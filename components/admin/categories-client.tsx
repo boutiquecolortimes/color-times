@@ -59,6 +59,7 @@ import { ImageUploadField } from "@/components/admin/image-upload-field";
 import { ImagePreviewDialog } from "@/components/admin/image-preview-dialog";
 import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import { AdminPagination } from "@/components/admin/admin-pagination";
+import { DEFAULT_PAGE_SIZE, usePageSize } from "@/hooks/use-page-size";
 import { MobileListBar } from "@/components/admin/mobile-list-bar";
 import { useCanEdit } from "@/components/admin/current-user-context";
 import { categorySchema, type CategoryInput } from "@/lib/validations/category";
@@ -79,6 +80,7 @@ interface Pagination {
 }
 
 async function fetchCategories(params: {
+  pageSize?: number;
   status: string;
   page: number;
   sortBy?: string;
@@ -86,6 +88,7 @@ async function fetchCategories(params: {
   all?: boolean;
 }): Promise<{ categories: CategoryRow[]; pagination: Pagination }> {
   const searchParams = new URLSearchParams({ status: params.status, page: String(params.page) });
+  searchParams.set("pageSize", String(params.pageSize ?? DEFAULT_PAGE_SIZE));
   if (params.sortBy) searchParams.set("sortBy", params.sortBy);
   if (params.sortDir) searchParams.set("sortDir", params.sortDir);
   if (params.all) searchParams.set("all", "true");
@@ -130,6 +133,7 @@ export function CategoriesClient({
   const [view, setView] = useState<"table" | "card">("table");
   const [status, setStatus] = useState<"active" | "trash">("active");
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = usePageSize(setPage);
   const [sortBy, setSortBy] = useState("displayOrder");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
   const [deleteTarget, setDeleteTarget] = useState<CategoryRow | null>(null);
@@ -142,7 +146,8 @@ export function CategoriesClient({
   const [previewIndex, setPreviewIndex] = useState(-1);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
-  const isDefaultQuery = status === "active" && page === 1 && sortBy === "displayOrder";
+  const isDefaultQuery =
+    pageSize === DEFAULT_PAGE_SIZE && status === "active" && page === 1 && sortBy === "displayOrder";
 
   function toggleSort(field: string) {
     if (sortBy === field) {
@@ -160,8 +165,8 @@ export function CategoriesClient({
   const activeSortBy = sortBy === "displayOrder" ? undefined : sortBy;
 
   const { data } = useQuery({
-    queryKey: ["admin", "categories", { status, page, sortBy, sortDir }],
-    queryFn: () => fetchCategories({ status, page, sortBy: activeSortBy, sortDir }),
+    queryKey: ["admin", "categories", { status, page, pageSize, sortBy, sortDir }],
+    queryFn: () => fetchCategories({ status, page, pageSize, sortBy: activeSortBy, sortDir }),
     initialData: isDefaultQuery
       ? { categories: initialCategories, pagination: initialPagination }
       : undefined,
@@ -794,6 +799,8 @@ export function CategoriesClient({
       )}
 
       <AdminPagination
+        pageSize={pageSize}
+        onPageSizeChange={setPageSize}
         page={pagination.page}
         totalPages={pagination.totalPages}
         total={pagination.total}

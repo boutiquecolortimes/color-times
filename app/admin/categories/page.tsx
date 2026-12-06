@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import { connectToDatabase } from "@/lib/db/connect";
 import { Category } from "@/models/Category";
 import { CategoriesClient } from "@/components/admin/categories-client";
+import { DEFAULT_PAGE_SIZE } from "@/lib/admin/page-size";
 
 export const metadata: Metadata = { title: "Categories" };
 
-const PAGE_SIZE = 5;
+const PAGE_SIZE = DEFAULT_PAGE_SIZE;
 
 export default async function AdminCategoriesPage() {
   await connectToDatabase();

@@ -7,10 +7,11 @@ import "@/models/Sale";
 import "@/models/CustomisationOrder";
 import { getInvoiceTypeCounts } from "@/lib/admin/invoice-types";
 import { InvoicesClient } from "@/components/admin/invoices-client";
+import { DEFAULT_PAGE_SIZE } from "@/lib/admin/page-size";
 
 export const metadata: Metadata = { title: "Invoices" };
 
-const PAGE_SIZE = 5;
+const PAGE_SIZE = DEFAULT_PAGE_SIZE;
 
 export default async function AdminInvoicesPage() {
   await connectToDatabase();
