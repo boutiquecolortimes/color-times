@@ -11,8 +11,34 @@ export const BOOKING_ATTENTION_LABELS = {
   returns_overdue: "Returns overdue: picked up, return date has passed",
   pickups_today: "Pickups today",
   pickups_overdue: "Pickups overdue: confirmed, pickup date has passed but not picked up",
+  pickups_tomorrow: "Pickups tomorrow",
+  pickups_today_tomorrow: "Upcoming pickups: today and tomorrow, not yet picked up",
+  pickups_upcoming: "Upcoming pickups: next 7 days (from tomorrow)",
+  returns_tomorrow: "Returns due tomorrow",
+  returns_upcoming: "Upcoming returns: next 7 days (from tomorrow)",
 } as const;
 export type BookingAttention = keyof typeof BOOKING_ATTENTION_LABELS;
+
+/**
+ * The Bookings page's "Pickup / Return" quick filter, in menu order, with
+ * short labels. Pickup filters sort by pickup date, return filters by
+ * return date — nearest first.
+ */
+export const BOOKING_QUICK_FILTERS: {
+  value: BookingAttention;
+  label: string;
+  sortBy: "rentalStartDate" | "rentalEndDate";
+}[] = [
+  { value: "pickups_today", label: "Pickups today", sortBy: "rentalStartDate" },
+  { value: "pickups_tomorrow", label: "Pickups tomorrow", sortBy: "rentalStartDate" },
+  { value: "pickups_today_tomorrow", label: "Upcoming pickups (today + tomorrow)", sortBy: "rentalStartDate" },
+  { value: "pickups_upcoming", label: "Upcoming pickups (7 days)", sortBy: "rentalStartDate" },
+  { value: "pickups_overdue", label: "Pickups overdue", sortBy: "rentalStartDate" },
+  { value: "returns_due_today", label: "Returns today", sortBy: "rentalEndDate" },
+  { value: "returns_tomorrow", label: "Returns tomorrow", sortBy: "rentalEndDate" },
+  { value: "returns_upcoming", label: "Upcoming returns (7 days)", sortBy: "rentalEndDate" },
+  { value: "returns_overdue", label: "Returns overdue", sortBy: "rentalEndDate" },
+];
 
 export const INVOICE_ATTENTION_LABELS = {
   overdue: "Overdue invoices: past their due date with money still owed",
@@ -64,6 +90,33 @@ export function bookingAttentionFilter(key: BookingAttention, now: Date = new Da
       return { status: { $ne: "cancelled" }, rentalStartDate: { $gte: start, $lt: end } };
     case "returns_due_today":
       return { status: { $ne: "cancelled" }, rentalEndDate: { $gte: start, $lt: end } };
+    // Still to be picked up / still out — already-collected or closed
+    // bookings don't need any action, so they're left out.
+    case "pickups_tomorrow":
+      return {
+        status: { $nin: ["cancelled", "in_use", "returned"] },
+        rentalStartDate: { $gte: end, $lt: new Date(end.getTime() + DAY_MS) },
+      };
+    case "pickups_today_tomorrow":
+      return {
+        status: { $nin: ["cancelled", "in_use", "returned"] },
+        rentalStartDate: { $gte: start, $lt: new Date(end.getTime() + DAY_MS) },
+      };
+    case "pickups_upcoming":
+      return {
+        status: { $nin: ["cancelled", "in_use", "returned"] },
+        rentalStartDate: { $gte: end, $lt: new Date(end.getTime() + 7 * DAY_MS) },
+      };
+    case "returns_tomorrow":
+      return {
+        status: { $nin: ["cancelled", "returned"] },
+        rentalEndDate: { $gte: end, $lt: new Date(end.getTime() + DAY_MS) },
+      };
+    case "returns_upcoming":
+      return {
+        status: { $nin: ["cancelled", "returned"] },
+        rentalEndDate: { $gte: end, $lt: new Date(end.getTime() + 7 * DAY_MS) },
+      };
   }
 }
 

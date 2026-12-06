@@ -68,7 +68,7 @@ import {
   type DepositState,
 } from "@/lib/admin/booking-status";
 import type { BookingStatus } from "@/models/Booking";
-import { BOOKING_ATTENTION_LABELS, isBookingAttention } from "@/lib/admin/attention-filters";
+import { BOOKING_ATTENTION_LABELS, BOOKING_QUICK_FILTERS, isBookingAttention } from "@/lib/admin/attention-filters";
 import { AttentionFilterBanner } from "@/components/admin/attention-filter-banner";
 
 interface BookingRow {
@@ -88,7 +88,18 @@ interface BookingRow {
   depositRefunded?: boolean;
   depositRefundedAt?: string | null;
   customer: { name: string; email: string; phone?: string } | null;
-  items: { product: { name: string } | null }[];
+  items: BookingRowItem[];
+}
+
+// The list API returns each booked dress in full; the server-rendered first
+// page only carries the name, so every other field is optional.
+interface BookingRowItem {
+  product: { name: string; sku?: string } | null;
+  color?: string;
+  size?: string;
+  quantity?: number;
+  rentalFee?: number;
+  wearerName?: string;
 }
 
 interface BookingsSummary {
@@ -206,11 +217,29 @@ function SortIcon({
   return sortDir === "asc" ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />;
 }
 
-// Every dress on the booking, in full — used for Excel/PDF exports, where
-// there's room for the real names (the list itself uses productSummary).
-function productNames(items: { product: { name: string } | null }[]): string {
-  const names = items.map((item) => item.product?.name ?? "—");
-  return names.length > 0 ? names.join(", ") : "—";
+// Excel/PDF export: every dress on the booking, one per line in the cell,
+// so a 10–15 dress booking lists each code instead of a squashed name list
+// (the on-screen list uses productSummary).
+function dressCodes(items: BookingRowItem[]): string {
+  const codes = items.map((item) => item.product?.sku || "—");
+  return codes.length > 0 ? codes.join("\n") : "—";
+}
+
+function dressDetails(items: BookingRowItem[]): string {
+  if (items.length === 0) return "—";
+  return items
+    .map((item, index) => {
+      const parts = [
+        `${index + 1}. ${item.product?.sku ? `${item.product.sku} — ` : ""}${item.product?.name ?? "Dress removed"}`,
+      ];
+      if (item.color) parts.push(item.color);
+      if (item.size) parts.push(`Size ${item.size}`);
+      if ((item.quantity ?? 1) > 1) parts.push(`Qty ${item.quantity}`);
+      if (typeof item.rentalFee === "number") parts.push(formatINR(item.rentalFee));
+      if (item.wearerName) parts.push(`Wearer: ${item.wearerName}`);
+      return parts.join(" · ");
+    })
+    .join("\n");
 }
 
 function productSummary(items: { product: { name: string } | null }[]): string {
@@ -443,7 +472,9 @@ export function BookingsClient({
     "Booking Date",
     "Customer",
     "Contact",
-    "Product",
+    "Dresses",
+    "Dress Codes",
+    "Dress Details",
     "Rental Start",
     "Rental End",
     "Advance Paid",
@@ -464,7 +495,9 @@ export function BookingsClient({
       formatDate(booking.bookingDate),
       booking.customer?.name ?? "—",
       booking.customer ? customerContact(booking.customer) : "—",
-      productNames(booking.items),
+      booking.items.length,
+      dressCodes(booking.items),
+      dressDetails(booking.items),
       formatDate(booking.rentalStartDate),
       formatDate(booking.rentalEndDate),
       bookingPaidSplit(booking).advance,
@@ -485,6 +518,8 @@ export function BookingsClient({
       "",
       "",
       "",
+      "",
+      rows.reduce((sum, b) => sum + b.items.length, 0),
       "",
       "",
       "",
@@ -533,7 +568,7 @@ export function BookingsClient({
       const bookingRows = await fetchAllBookingsForExport();
       await downloadExcel(
         "bookings",
-        "Bookings",
+        exportTitle(),
         exportHeaders,
         bookingsToRows(bookingRows),
         bookingsExportTotals(bookingRows)
@@ -546,12 +581,22 @@ export function BookingsClient({
       const bookingRows = await fetchAllBookingsForExport();
       await downloadPdf(
         "bookings",
-        "Bookings",
+        exportTitle(),
         exportHeaders,
         bookingsToRows(bookingRows),
         bookingsExportTotals(bookingRows)
       );
     });
+  }
+
+  // Puts the active date filter in the file's title so a downloaded sheet
+  // says which pickups/returns it covers.
+  function exportTitle(): string {
+    const parts: string[] = [];
+    if (from) parts.push(`Pickup from ${formatDate(from)}`);
+    if (to) parts.push(`Return by ${formatDate(to)}`);
+    if (isBookingAttention(attention)) parts.push(BOOKING_ATTENTION_LABELS[attention]);
+    return parts.length > 0 ? `Bookings — ${parts.join(" · ")}` : "Bookings";
   }
 
   function handlePrint() {
@@ -792,6 +837,40 @@ export function BookingsClient({
               <SelectItem value="trash">Trash</SelectItem>
             </SelectContent>
           </Select>
+          <Select
+            value={attention || "all"}
+            onValueChange={(value) => {
+              const quick = BOOKING_QUICK_FILTERS.find((option) => option.value === value);
+              if (quick) {
+                setAttention(quick.value);
+                // Nearest pickup/return date first.
+                setSortBy(quick.sortBy);
+                setSortDir("asc");
+              } else {
+                setAttention("");
+                setSortBy("latestActivity");
+                setSortDir("desc");
+              }
+              setPage(1);
+            }}
+          >
+            <SelectTrigger className="w-64" aria-label="Pickup and return filter">
+              <SelectValue>
+                {(value: string) =>
+                  BOOKING_QUICK_FILTERS.find((option) => option.value === value)?.label ??
+                  "All pickups & returns"
+                }
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All pickups &amp; returns</SelectItem>
+              {BOOKING_QUICK_FILTERS.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           <div className="flex items-center gap-2">
             <DatePicker
               value={from}
@@ -799,7 +878,7 @@ export function BookingsClient({
                 setFrom(value);
                 setPage(1);
               }}
-              placeholder="From date"
+              placeholder="Pickup from"
             />
             <span className="text-sm text-muted-foreground">to</span>
             <DatePicker
@@ -808,7 +887,7 @@ export function BookingsClient({
                 setTo(value);
                 setPage(1);
               }}
-              placeholder="To date"
+              placeholder="Return by"
             />
             {(from || to) && (
               <Button

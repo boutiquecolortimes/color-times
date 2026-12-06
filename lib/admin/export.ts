@@ -103,7 +103,10 @@ export async function downloadExcel(
   workbook.creator = "Color Times Boutique";
   workbook.created = new Date();
 
-  const sheet = workbook.addWorksheet((title || "Report").slice(0, 31));
+  // Excel sheet names can't contain : \ / ? * [ ] and max out at 31 chars;
+  // the full title still goes in the sheet's heading row below.
+  const sheetName = (title || "Report").replace(/[:\\/?*[\]]/g, "-").slice(0, 31).trim() || "Report";
+  const sheet = workbook.addWorksheet(sheetName);
 
   const logo = await loadLogoDataUrl();
   let titleStartCol = 1;
@@ -152,10 +155,21 @@ export async function downloadExcel(
       const cell = excelRow.getCell(colIndex + 1);
       cell.value = value;
       cell.border = { bottom: { style: "thin", color: { argb: BORDER_GRAY } } };
+      // Multi-line values (e.g. one dress per line) wrap inside the cell.
+      if (typeof value === "string" && value.includes("\n")) {
+        cell.alignment = { wrapText: true, vertical: "top" };
+      } else {
+        cell.alignment = { vertical: "top" };
+      }
       if (rowIndex % 2 === 1) {
         cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: ALT_ROW_FILL } };
       }
     });
+    const lineCount = Math.max(
+      1,
+      ...row.map((value) => (typeof value === "string" ? value.split("\n").length : 1))
+    );
+    if (lineCount > 1) excelRow.height = lineCount * 15;
   });
 
   if (totals) {
@@ -170,11 +184,13 @@ export async function downloadExcel(
   }
 
   headers.forEach((header, index) => {
+    // Width follows the longest single line, not a whole multi-line cell.
     const longestValue = [...rows, ...(totals ? [totals] : [])].reduce(
-      (max, row) => Math.max(max, String(row[index] ?? "").length),
+      (max, row) =>
+        Math.max(max, ...String(row[index] ?? "").split("\n").map((line) => line.length)),
       header.length
     );
-    sheet.getColumn(index + 1).width = Math.min(Math.max(longestValue + 2, 10), 40);
+    sheet.getColumn(index + 1).width = Math.min(Math.max(longestValue + 2, 10), 60);
   });
 
   const buffer = await workbook.xlsx.writeBuffer();

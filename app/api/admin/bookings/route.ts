@@ -52,13 +52,17 @@ export async function GET(request: NextRequest): Promise<Response> {
   } else if (status && status !== "all") {
     filter.status = status;
   }
-  // Supports a one-sided range too (just "from" or just "to"), not only both —
-  // matches any booking whose rental period overlaps the given window.
+  // "From" is the pickup date and "To" is the return date: a booking matches
+  // when it's picked up on/after From and returned on/before To. (This used
+  // to match any booking whose rental merely overlapped the window, so a
+  // dress picked up weeks earlier still showed up — and in the Excel export.)
+  // Either side works alone too. Dates are date-only ("2026-12-05" → midnight
+  // UTC, the same way rental dates are stored); To covers that whole day.
   if (from) {
-    filter.rentalEndDate = { $gte: new Date(from) };
+    filter.rentalStartDate = { $gte: new Date(from) };
   }
   if (to) {
-    filter.rentalStartDate = { $lte: new Date(to) };
+    filter.rentalEndDate = { $lt: new Date(new Date(to).getTime() + 24 * 60 * 60 * 1000) };
   }
   // Dashboard "Needs Attention" cards (?attention=returns_overdue, …).
   const attention = searchParams.get("attention");
@@ -106,7 +110,7 @@ export async function GET(request: NextRequest): Promise<Response> {
   // and pagination stays stable.
   const baseQuery = Booking.find(filter)
     .populate("customer", "name email phone")
-    .populate("items.product", "name images")
+    .populate("items.product", "name images sku")
     .sort({ [sortField]: sortDir, createdAt: -1, _id: -1 });
 
   // Tab counts (and the earnings summary) ignore the "status" filter itself
