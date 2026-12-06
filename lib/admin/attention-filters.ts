@@ -7,9 +7,10 @@
  */
 
 export const BOOKING_ATTENTION_LABELS = {
-  returns_overdue: "Returns overdue: past their return date",
-  pickups_today: "Pickups today",
   returns_due_today: "Returns due today",
+  returns_overdue: "Returns overdue: picked up, return date has passed",
+  pickups_today: "Pickups today",
+  pickups_overdue: "Pickups overdue: confirmed, pickup date has passed but not picked up",
 } as const;
 export type BookingAttention = keyof typeof BOOKING_ATTENTION_LABELS;
 
@@ -33,20 +34,32 @@ export function isProductAttention(value: string | null | undefined): value is P
   return Boolean(value && value in PRODUCT_ATTENTION_LABELS);
 }
 
-/** Start of today and of tomorrow, the same day boundary the dashboard uses. */
+// The boutique runs on India time (UTC+5:30, no daylight saving).
+const IST_OFFSET_MS = 330 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Today's India date as a [start, end) window for the booking date fields.
+ * Rental dates come from date-only inputs ("2026-12-05" → midnight UTC), so
+ * the window is that India calendar date at midnight UTC. Using the server's
+ * own clock (UTC on Vercel) would put the day boundary at 5:30 AM IST.
+ */
 export function todayBounds(now: Date = new Date()): { start: Date; end: Date } {
-  const start = new Date(now);
-  start.setHours(0, 0, 0, 0);
-  const end = new Date(start);
-  end.setDate(end.getDate() + 1);
+  const india = new Date(now.getTime() + IST_OFFSET_MS);
+  const start = new Date(Date.UTC(india.getUTCFullYear(), india.getUTCMonth(), india.getUTCDate()));
+  const end = new Date(start.getTime() + DAY_MS);
   return { start, end };
 }
 
 export function bookingAttentionFilter(key: BookingAttention, now: Date = new Date()): Record<string, unknown> {
   const { start, end } = todayBounds(now);
   switch (key) {
+    // Overdue only once the date has fully passed: a return (or pickup) due
+    // on the 5th is "today" on the 5th and overdue from the 6th.
     case "returns_overdue":
-      return { status: { $in: ["confirmed", "in_use"] }, rentalEndDate: { $lt: now } };
+      return { status: "in_use", rentalEndDate: { $lt: start } };
+    case "pickups_overdue":
+      return { status: "confirmed", rentalStartDate: { $lt: start } };
     case "pickups_today":
       return { status: { $ne: "cancelled" }, rentalStartDate: { $gte: start, $lt: end } };
     case "returns_due_today":

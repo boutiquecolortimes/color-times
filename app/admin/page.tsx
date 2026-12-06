@@ -8,6 +8,7 @@ import {
   RotateCcw,
   AlertTriangle,
   PackageCheck,
+  PackageX,
   Undo2,
   FileWarning,
 } from "lucide-react";
@@ -101,21 +102,22 @@ export default async function AdminDashboardPage() {
       {/* Needs Attention — the operational cockpit: what actually needs a
           decision or an action today, surfaced before anything else. */}
       <div>
-        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          <h2 className="font-heading text-lg">Needs Attention</h2>
-          <p className="text-xs text-muted-foreground">
-            Today: {stats.todaysBookings} new booking{stats.todaysBookings === 1 ? "" : "s"} ·{" "}
-            {stats.pickedUpToday} picked up · {stats.returnedToday} returned
-          </p>
-        </div>
-        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        <h2 className="font-heading text-lg">Needs Attention</h2>
+        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <AttentionCard
+            label="Returns Today"
+            value={stats.todaysReturns.toLocaleString("en-IN")}
+            icon={Undo2}
+            href="/admin/bookings?attention=returns_due_today"
+            active={stats.todaysReturns > 0}
+          />
           <AttentionCard
             label="Returns Overdue"
             value={stats.returnsDue.toLocaleString("en-IN")}
             icon={RotateCcw}
             href="/admin/bookings?attention=returns_overdue"
             active={stats.returnsDue > 0}
-            hint="Past their return date"
+            hint="Return date has passed"
           />
           <AttentionCard
             label="Pickups Today"
@@ -125,11 +127,12 @@ export default async function AdminDashboardPage() {
             active={stats.todaysPickups > 0}
           />
           <AttentionCard
-            label="Returns Due Today"
-            value={stats.todaysReturns.toLocaleString("en-IN")}
-            icon={Undo2}
-            href="/admin/bookings?attention=returns_due_today"
-            active={stats.todaysReturns > 0}
+            label="Pickups Overdue"
+            value={stats.pickupsOverdue.toLocaleString("en-IN")}
+            icon={PackageX}
+            href="/admin/bookings?attention=pickups_overdue"
+            active={stats.pickupsOverdue > 0}
+            hint="Pickup date passed, not picked up"
           />
           <AttentionCard
             label="Overdue Invoices"

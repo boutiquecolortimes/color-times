@@ -40,6 +40,7 @@ export interface DashboardStats {
   totalProducts: number;
   outstandingBalance: number;
   returnsDue: number;
+  pickupsOverdue: number;
   availableDresses: number;
   reservedDresses: number;
   todaysBookings: number;
@@ -99,6 +100,7 @@ async function computeDashboardStats(): Promise<DashboardStats> {
     totalCustomers,
     totalProducts,
     returnsDue,
+    pickupsOverdue,
     outstandingBalanceResult,
     availableDresses,
     reservedDresses,
@@ -140,6 +142,7 @@ async function computeDashboardStats(): Promise<DashboardStats> {
     Product.countDocuments({ isActive: true, deletedAt: null }),
     // Same rules as the lists the Needs Attention cards open.
     Booking.countDocuments({ ...bookingAttentionFilter("returns_overdue"), deletedAt: null }),
+    Booking.countDocuments({ ...bookingAttentionFilter("pickups_overdue"), deletedAt: null }),
     Invoice.aggregate([
       {
         $match: {
@@ -413,6 +416,7 @@ async function computeDashboardStats(): Promise<DashboardStats> {
     totalCustomers,
     totalProducts,
     returnsDue,
+    pickupsOverdue,
     outstandingBalance: outstandingBalanceResult[0]?.total ?? 0,
     availableDresses,
     reservedDresses,
